@@ -12,6 +12,7 @@ public static class ClientSocket
 
 	private static readonly ClientWebSocket socketToServer = new();
 	private static bool isConnected = false;
+	private static CancellationTokenSource? receiverCancellationToken;
 
 	public static void Init(string ip, int port)
 	{
@@ -24,6 +25,10 @@ public static class ClientSocket
 			{
 				isConnected = true;
 				GD.Print("WebSocket connection is now open.");
+
+				receiverCancellationToken = new CancellationTokenSource();
+
+				_ = Task.Run(() => ReceiveMessages(receiverCancellationToken.Token));
 			}
 		}
 		catch (Exception ex)
@@ -49,6 +54,20 @@ public static class ClientSocket
 		}
 	}
 
+	public static async Task Disconnect()
+	{
+		if (socketToServer.State == WebSocketState.Open)
+		{
+			receiverCancellationToken?.Cancel();
+			receiverCancellationToken = null;
+
+			await socketToServer.CloseAsync(WebSocketCloseStatus.NormalClosure, 
+											"COMPLETELY NORMAL AND INTENDED CLOSURE- NOTHING TO SEE HERE",
+			 								CancellationToken.None);
+			isConnected = false;
+		}
+	}
+
 
 	public async static Task SendMessage<T>(Package<T> package)
 	{
@@ -56,7 +75,7 @@ public static class ClientSocket
 		{
 			return;
 		}
-		
+
 		string message = JsonSerializer.Serialize(package);
 		var encodedMessage = Encoding.UTF8.GetBytes(message);
 		var buffer = new ArraySegment<byte>(encodedMessage);
@@ -72,23 +91,39 @@ public static class ClientSocket
 		}
 	}
 
-	public async static Task<object> ReceiveMessage()
+	public async static Task ReceiveMessages(CancellationToken token)
 	{
-		GD.Print("Received something?");
-		var receiveBuffer = new ArraySegment<byte>(new byte[1024]);
-		var result = await socketToServer.ReceiveAsync(receiveBuffer, CancellationToken.None);
-		var jsonString = Encoding.UTF8.GetString(receiveBuffer.Array, 0, result.Count);
-
-		using var jsonDoc = JsonDocument.Parse(jsonString);
-		string? packageName = jsonDoc.RootElement.GetProperty("name").GetString();
-
-		if (packageName == null || !PackageTypeMap.packageTypeMap.TryGetValue(packageName, out Type? packageType))
+		while (!token.IsCancellationRequested)
 		{
-			throw new InvalidOperationException($"Unknown package type: {packageName}");
-		}
+			if (socketToServer.State != WebSocketState.Open)
+			{
+				GD.PrintErr("Socket is closed. Stopping ReceiveMessages.");
+				break;
+			}
 
-		object deserializedPackage = JsonSerializer.Deserialize(jsonString, packageType);
-		GD.Print(jsonString);
-		return deserializedPackage;
+			var receiveBuffer = new ArraySegment<byte>(new byte[1024]);
+			try
+			{
+				var result = await socketToServer.ReceiveAsync(receiveBuffer, token);
+				if (result.MessageType == WebSocketMessageType.Close)
+				{
+					break;
+				}
+
+				var jsonString = Encoding.UTF8.GetString(receiveBuffer.Array, 0, result.Count);
+				var package = PackageDeserializer.Deserialize(jsonString);
+				EventBus.Publish(package.Body);
+			}
+			catch (OperationCanceledException)
+			{
+				break;
+			}
+			catch (Exception ex)
+			{
+				GD.PrintErr($"Error receiving message: {ex.Message}");
+				await Task.Delay(100, token);
+			}
+		}
 	}
+
 }
