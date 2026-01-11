@@ -6,6 +6,12 @@ using System.Text.Json.Serialization;
 
 namespace Package
 {
+	public interface IPackage
+	{
+		string Name { get; }
+		object GetBody();
+	}
+
 	public class PackageTypeMap
 	{
 		public static readonly Dictionary<string, Type> packageTypeMap = new()
@@ -18,13 +24,15 @@ namespace Package
 
 	}
 
-	public abstract class Package<T>
+	public abstract class Package<T> : IPackage
 	{
 		[JsonPropertyName("name")]
 		public abstract string Name { get; }
 
 		[JsonPropertyName("body")]
 		public T Body { get; set; }
+
+		public object GetBody() => Body;
 	}
 
 	public class LoginCommand : Package<LoginBody>

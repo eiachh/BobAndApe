@@ -109,10 +109,12 @@ public static class ClientSocket
 				{
 					break;
 				}
-
+				GD.Print("Message received from server." + receiveBuffer);
 				var jsonString = Encoding.UTF8.GetString(receiveBuffer.Array, 0, result.Count);
 				var package = PackageDeserializer.Deserialize(jsonString);
-				EventBus.Publish(package.Body);
+				GD.Print("Publishing event for package: " + package.Name);
+				GD.Print("Package body: " + package.GetBody());
+				EventBus.Publish(package);
 			}
 			catch (OperationCanceledException)
 			{

@@ -5,8 +5,9 @@ namespace PInfo
 {
 	public class Player
 	{
-		public static string Name { get; private set; }
+		public static string Name { get; set; }
 		public static string UUID { get; private set; }
+        public static string CurrentScene { get; set; }
 
         public PlayerSkillController SkillController { get; private set; }
 

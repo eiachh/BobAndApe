@@ -8,8 +8,8 @@ namespace BobAndApe.scenes
 {
     public static class SceneDict
     {
-        private static readonly string UI_DIR = "res://scenes/uis/";
-        private static readonly string AREA_DIR = "res://scenes/areas/";
+        private static readonly string UI_DIR = "res://scenes/uis";
+        private static readonly string AREA_DIR = "res://scenes/areas/dummy";
 
         public enum GameScenes
         {
@@ -20,18 +20,18 @@ namespace BobAndApe.scenes
 
         public static string GameSceneTSCN(GameScenes scene)
         {
-            if (Scenes.ContainsKey(scene))
+            if (Scenes.TryGetValue(scene, out string value))
             {
-                return Scenes[scene];
+                return value;
             }
             return "SCENE NOT REGISTERED SceneDict";
         }
 
         private static Dictionary<GameScenes, string> Scenes = new Dictionary<GameScenes, string>
         {
-            { GameScenes.LoginMenu, $"{UI_DIR}login_menu.tscn" },
-            { GameScenes.ExampleLobby, $"{UI_DIR}example_scene_load.tscn" },
-            { GameScenes.ExampleBossArena, $"{AREA_DIR}example_area.tscn" },
+            { GameScenes.LoginMenu, $"{UI_DIR}/login_menu.tscn" },
+            { GameScenes.ExampleLobby, $"{UI_DIR}/example_scene_load.tscn" },
+            { GameScenes.ExampleBossArena, $"{AREA_DIR}/boss_room.tscn" },
         };
     }
 }

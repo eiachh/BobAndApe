@@ -6,7 +6,7 @@ using System.Text.Json;
 
 public static class PackageDeserializer
 {
-    public static Package<object> Deserialize(string jsonString)
+    public static IPackage Deserialize(string jsonString)
     {
         using var jsonDoc = JsonDocument.Parse(jsonString);
         string packageName = jsonDoc.RootElement.GetProperty("name").GetString();
@@ -15,7 +15,7 @@ public static class PackageDeserializer
         {
             throw new InvalidOperationException($"Unknown package type: {packageName}");
         }
-
-        return (Package<object>)JsonSerializer.Deserialize(jsonString, packageType);
+        GD.Print("Deserializing package of type: " + packageName + " with content: " + jsonString);
+        return (IPackage)JsonSerializer.Deserialize(jsonString, packageType);
     }
 }
